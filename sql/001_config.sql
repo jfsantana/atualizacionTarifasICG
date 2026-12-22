@@ -51,7 +51,7 @@ FROM (VALUES
     (N'CORREO_DESTINATARIOS',      N'',       N'Destinatarios del aviso de error, separados por punto y coma. Sin secretos'),
     (N'COLOR_FONDO_TEMPORADA',     N'16777215', N'COLORFONDO de las temporadas diarias que crea el proceso (blanco)'),
     (N'COLOR_TEXTO_TEMPORADA',     N'0',        N'COLORTEXTO de las temporadas diarias que crea el proceso (negro)'),
-    (N'HORA_EJECUCION',            N'00:01',  N'Hora programada (informativa; la programacion real la hace el programador del servidor)')
+    (N'HORA_EJECUCION',            N'00:01',  N'Hora programada (informativa; la programacion real la hace el job de SQL Server Agent)')
 ) AS v (CLAVE, VALOR, DESCRIPCION)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.UPDATE_TARIFA_CONFIG c WHERE c.CLAVE = v.CLAVE);
 GO

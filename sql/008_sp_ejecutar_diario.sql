@@ -5,18 +5,20 @@
    Fecha       : 2026-12-21
    Objeto(s)   : GH_SP_TARIFAS_EJECUTAR_DIARIO (procedimiento), GH_V_EJECUCION_ERROR (vista)
    Que hace    :
-     Punto de entrada que llama el Programador de tareas de Windows (Fase 4).
+     PROCEDIMIENTO MAESTRO: es el unico que hay que programar. El job de SQL Server Agent de las 00:01
+     ejecuta solamente:   EXEC dbo.GH_SP_TARIFAS_EJECUTAR_DIARIO;   (el job se crea a mano en cada servidor).
+     Este SP llama a GH_SP_TARIFAS_ACTUALIZAR, que a su vez llama a GH_SP_TARIFAS_CALCULAR: corre TODO el proceso.
      Decide el tipo de disparo y evita repetir el trabajo:
        - @Disparo NULL: PROGRAMADO si la hora actual es menor a HORA_EJECUCION + 30 minutos
-         (la corrida de las 00:01); si es mas tarde es RECUPERACION (el equipo estaba apagado
-         a las 00:01 y la tarea corre al encender, StartWhenAvailable / AtStartup).
+         (la corrida de las 00:01); si es mas tarde es RECUPERACION (el job se
+         ejecuto tarde o se lanzo a mano mas tarde sin indicar disparo).
        - Si ya existe una ejecucion OK u OK_CON_RESPALDO del dia (mismo modo, disparo
          PROGRAMADO o RECUPERACION), no hace nada y devuelve 3 (YA_EJECUTADA).
          Un disparo MANUAL siempre ejecuta (reintento permitido, idempotente).
        - Llama a GH_SP_TARIFAS_ACTUALIZAR, que escribe solo si MODO = REAL.
      Codigos de retorno: 0 OK | 1 ERROR | 2 OMITIDA (otra ejecucion en curso) | 3 YA_EJECUTADA.
      La vista GH_V_EJECUCION_ERROR da, por cada ejecucion en ERROR, la fase que fallo y el
-     motivo; la usa el script de aviso (scripts\ejecutar_diario.ps1) para armar el correo.
+     motivo; sirve para revisar un fallo (y para el aviso del job, si se configura).
    Depende de  : 001, 003, 006, 007
    Efectos     : no escribe en el ICG directamente (lo hace 007 solo en MODO REAL). Log en UPDATE_TARIFA_*.
    Idempotente : si (CREATE OR ALTER).

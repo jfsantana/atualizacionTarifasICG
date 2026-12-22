@@ -56,7 +56,7 @@ END
 GO
 
 /* Solo una ejecucion REAL exitosa por dia entre las AUTOMATICAS (PROGRAMADO / RECUPERACION): protege contra
-   que el programador la lance dos veces. Un reintento MANUAL el mismo dia si esta permitido (reemplaza los precios del dia). */
+   que el job la lance dos veces. Un reintento MANUAL el mismo dia si esta permitido (reemplaza los precios del dia). */
 IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_UPDATE_TARIFA_EJEC_DIA_OK' AND object_id = OBJECT_ID(N'dbo.UPDATE_TARIFA_EJECUCION')
            AND ISNULL(filter_definition, N'') NOT LIKE N'%DISPARO%')
     DROP INDEX UX_UPDATE_TARIFA_EJEC_DIA_OK ON dbo.UPDATE_TARIFA_EJECUCION;

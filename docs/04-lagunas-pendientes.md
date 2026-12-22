@@ -38,7 +38,7 @@ Estado al 2026-12-21. Marcar con fecha cuando se resuelva.
 ## C. Técnicas / infraestructura (por sede)
 | # | Pregunta | Estado |
 |---|---|---|
-| C1 | Edición de SQL Server en cada sede (Express o Standard): define programador y correo | Abierta |
+| C1 | Edición de SQL Server en cada sede: confirmar que tenga SQL Server Agent (no Express) para el job; Database Mail solo si se quiere correo | Abierta |
 | C2 | ¿Mismas tarifas base (55–71) y mismo esquema en Guaparo Suites y Buenaventura? | Abierta |
 | C3 | ¿Versión de ICG igual en las 3 sedes? | Abierta |
 | C4 | Zona horaria y reloj del servidor (00:01 en UTC−4) | Supuesto: UTC−4, sin horario de verano |

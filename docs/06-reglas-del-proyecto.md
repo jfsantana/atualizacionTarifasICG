@@ -11,7 +11,7 @@ Reglas propias de este proyecto (proceso T-SQL dentro del servidor de cada hotel
 
 ## 2. Secretos
 - Ningún secreto en `sql/`, en el repositorio, en logs ni en mensajes. Incluye la contraseña del correo y de cualquier cuenta SQL.
-- Los secretos viven en el servidor del hotel (credencial del Programador de tareas, o archivo de configuración con permisos solo para la cuenta de servicio), **fuera** de la carpeta del repositorio.
+- Los secretos viven en el servidor del hotel (cuenta de servicio del SQL Server Agent, o archivo de configuración con permisos solo para la cuenta de servicio), **fuera** de la carpeta del repositorio.
 - Si un secreto se expone: rotarlo de inmediato.
 
 ## 3. Datos

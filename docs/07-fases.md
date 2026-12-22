@@ -49,13 +49,13 @@ F0 Cierre de diseño → F1 Fundaciones → F2 Cálculo (sin escribir) → F3 Es
 
 ## Fase 4. Automatización y avisos
 **Objetivo:** que corra solo y avise cuando falle.
-- Programación diaria a las 00:01 (Programador de tareas o SQL Server Agent según edición, C1).
-- Recuperación si el servidor estaba apagado (solo si no hay ejecución OK del día).
-- Correo en estado ERROR con fase y motivo.
+- Programación diaria a las 00:01 con un **job de SQL Server Agent** creado a mano en cada servidor; su único paso es `EXEC dbo.GH_SP_TARIFAS_EJECUTAR_DIARIO;` (procedimiento maestro). No se usan tareas de Windows.
+- No repite si ya hay ejecución OK del día (el SP lo controla).
+- Aviso en estado ERROR: el paso del job falla y queda en el historial del Agent; correo opcional con Database Mail.
 - Disparo manual con registro del usuario.
 - Revisión de seguridad y de código del procedimiento principal.
 
-**Salida:** tres noches seguidas sin intervención en la réplica; un fallo provocado genera el correo; la recuperación se prueba apagando la tarea.
+**Salida:** tres noches seguidas sin intervención en la réplica; un fallo provocado genera el correo; `sql/VALIDADOR_DE_CORRIDA.sql` da 0 FALLA después de cada corrida.
 
 ## Fase 5. Piloto en GH Guaparo Inn (producción)
 **Objetivo:** validar contra la operación real.

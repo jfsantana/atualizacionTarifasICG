@@ -6,7 +6,7 @@
    Objeto(s)   : GH_SP_TARIFAS_ACTUALIZAR (procedimiento almacenado PRINCIPAL)
 
    QUE HACE
-     Es el procedimiento que ejecuta el programador todos los dias a las 00:01.
+     Lo llama GH_SP_TARIFAS_EJECUTAR_DIARIO (el procedimiento maestro que ejecuta el job de las 00:01).
      1) Calcula los precios en bolivares (fases 1-3, las hace GH_SP_TARIFAS_CALCULAR).
      2) Si el parametro MODO de UPDATE_TARIFA_CONFIG es REAL, ESCRIBE EN EL ICG, en UNA SOLA
         TRANSACCION, la temporada del dia, sus precios y el calendario (fases 4-7).

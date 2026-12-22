@@ -16,8 +16,8 @@ Autor: Jesus Santana. Última actualización: 2026-12-21 (Fase 4).
 | 005 | `005_vista_precios_base.sql` | Vista | Una sola vez (se puede repetir) | Solo lee | Instalado en `GESTION_RECREO` |
 | 006 | `006_sp_calcular.sql` | **Procedimiento almacenado** | Se instala una vez; **lo ejecuta el proceso diario** | Solo lee | Instalado en `GESTION_RECREO` |
 | 007 | `007_...` | SP principal con escritura transaccional | Se instala una vez; corre **cada día a las 00:01** | **Escribe** | Instalado y probado (Fase 3) |
-| 008 | `008_sp_ejecutar_diario.sql` | **SP** de entrada del programador + vista de errores | Se instala una vez; **lo llama la tarea de Windows** | No directamente (llama a 007) | Instalado y probado (Fase 4) |
-| PS | `scripts/ejecutar_diario.ps1`, `scripts/registrar_tarea.ps1` | Scripts de Windows (no SQL) | Se registran una vez por servidor | No | Probados (Fase 4) |
+| 008 | `008_sp_ejecutar_diario.sql` | **SP MAESTRO** + vista de errores | Se instala una vez; **lo ejecuta el job de SQL Server Agent (00:01)** | No directamente (llama a 007) | Instalado y probado (Fase 4) |
+| VAL | `VALIDADOR_DE_CORRIDA.sql` | Validador de corrida (solo lectura) | Después de cada corrida, a mano | Solo lee | Probado en `GESTION_RECREO` |
 | INST | `INSTALAR_en_sede.sql` | Instalador de todo en una sede | **Una vez por sede** (se puede repetir) | No | Probado en `GESTION_RECREO` |
 | EJEC | `EJECUTAR_manual.sql` | Corrida manual con resultado | Cuando se quiera correr el proceso a mano | **Escribe solo si `MODO = REAL`** | Probado en modo PRUEBA |
 | CMP | `pruebas/CONSULTAS_comparar_antes_despues.sql` | Consultas de revisión (antes vs después) | Después de una corrida real | Solo lee | Disponible |
@@ -107,21 +107,33 @@ Autor: Jesus Santana. Última actualización: 2026-12-21 (Fase 4).
 **Pruebas — `pruebas/P3_pruebas_escritura.sql`** (resultado 2026-12-21, todo OK): ejecución REAL dentro de una transacción que se deshace (1 temporada, 16 ligas, 1212 precios, 1808 días nuevos + 1120 actualizados, 183 filas por defecto; precios escritos = calculados; días pasados sin cambio; reintento el mismo día no duplica; tras `ROLLBACK` la base queda igual); fallo provocado en las fases 4, 5, 6 y 7 (ICG sin cambios y log correcto); modo `PRUEBA` no escribe nada. El script restaura `MODO` al terminar.
 
 ## 008 — `008_sp_ejecutar_diario.sql` · **SP** `GH_SP_TARIFAS_EJECUTAR_DIARIO` y vista `GH_V_EJECUCION_ERROR` (Fase 4)
-- **Qué hace:** es la **puerta de entrada que llama la tarea programada**. Decide el tipo de disparo, evita repetir el trabajo y llama a 007.
+- **Qué hace:** es el **PROCEDIMIENTO MAESTRO: corre todo el proceso y es el único que hay que programar.** El job de SQL Server Agent de las 00:01 ejecuta solamente `EXEC dbo.GH_SP_TARIFAS_EJECUTAR_DIARIO;`. Decide el tipo de disparo, evita repetir el trabajo y llama a 007 (que llama a 006). Cadena completa: `EJECUTAR_DIARIO` (008) → `ACTUALIZAR` (007, fases 4–7) → `CALCULAR` (006, fases 1–3).
 - **Parámetros:** `@Disparo` (`NULL` = automático, o `PROGRAMADO`/`RECUPERACION`/`MANUAL`), `@IdEjecucion` (salida).
 - **Lógica:**
-  1. Disparo automático: `PROGRAMADO` si la hora actual es menor a `HORA_EJECUCION` + 30 min (la corrida de las 00:01); si es más tarde es `RECUPERACION` (el equipo estaba apagado y la tarea corrió al encender).
+  1. Disparo automático: `PROGRAMADO` si la hora actual es menor a `HORA_EJECUCION` + 30 min (la corrida de las 00:01); si es más tarde es `RECUPERACION` (el job corrió tarde o se lanzó a mano sin indicar disparo).
   2. Si ya hay una ejecución `OK`/`OK_CON_RESPALDO` del día (mismo modo, `PROGRAMADO` o `RECUPERACION`) no hace nada y devuelve 3. Un `MANUAL` siempre ejecuta.
   3. Llama a `GH_SP_TARIFAS_ACTUALIZAR`, que solo escribe en el ICG si `MODO = REAL`.
 - **Retorno:** `0` OK · `1` ERROR · `2` OMITIDA (otra corrida en curso) · `3` YA_EJECUTADA.
-- **Vista `GH_V_EJECUCION_ERROR`:** por cada ejecución en ERROR, la fase que falló y el motivo; la usa el aviso.
-- **Qué NO hace:** no envía correo (eso lo hace el script de Windows, abajo).
+- **Vista `GH_V_EJECUCION_ERROR`:** por cada ejecución en ERROR, la fase que falló y el motivo.
+- **Qué NO hace:** no envía correo ni crea el job: el job lo crea el usuario **a mano** en cada servidor.
 
-## Scripts de Windows (`scripts/`, Fase 4) — no son SQL
-- **`ejecutar_diario.ps1`:** lo lanza la tarea. Ejecuta 008 con autenticación Windows (sin contraseñas). Salida: `0` OK/ya ejecutada · `1` ERROR · `2` omitida · `9` no pudo conectar. En `1` o `9` **avisa**: siempre escribe `%ProgramData%\GH_Tarifas\avisos.log` y el Visor de eventos (origen `GH_Tarifas`, si existe); y manda **correo SMTP** si hay configuración. La configuración SMTP vive **fuera del repositorio** (`%ProgramData%\GH_Tarifas\smtp.json` y clave cifrada `smtp.cred`) y los destinatarios en `UPDATE_TARIFA_CONFIG.CORREO_DESTINATARIOS`. Se eligió SMTP por PowerShell porque Database Mail no está configurado en esta instancia.
-- **`registrar_tarea.ps1`:** crea la tarea `GH_Tarifas_Diario`: diaria a las 00:01 y al iniciar el equipo (recuperación), `StartWhenAvailable`, una sola instancia a la vez. Con **administrador** usa el modo S4U (corre sin sesión abierta). Con `-SinAdmin` (desarrollo) solo el disparo diario y con sesión abierta. `-Quitar` la elimina. En la réplica de desarrollo quedó registrada con `-SinAdmin` (sin permisos de administrador).
-- **Pruebas hechas (21/12/2026, modo PRUEBA):** corrida automática → `RECUPERACION` OK (era de día); segunda corrida → `YA_EJECUTADA` (código 3, salida 0); error provocado (volumen mínimo 200 por ciento) → salida 1 y aviso con fase y motivo; servidor inexistente → salida 9 y aviso; la tarea programada se lanzó a mano y terminó con resultado 0; próxima ejecución 22/12 00:01. Parámetros restaurados.
-- **Pendiente de la Fase 4:** tres noches seguidas sin intervención, probar la recuperación apagando la tarea, configurar SMTP y destinatarios, revisión de seguridad.
+## El job de SQL Server Agent (se crea a mano en cada servidor, Fase 4)
+- **Decisión (2026-12-22):** la programación es un **job de SQL Server Agent**; **no se usan tareas de Windows ni scripts de PowerShell** (se eliminaron `scripts/ejecutar_diario.ps1` y `scripts/registrar_tarea.ps1`). El job lo crea el usuario manualmente; no hay script que lo cree.
+- **Datos del job:** nombre sugerido `GH_Tarifas_Diario`; programación diaria a las **00:01**; un paso de tipo T-SQL, en la base del ICG, con este texto (el `THROW` hace que el job quede en rojo si el proceso termina en ERROR):
+```sql
+DECLARE @id int, @rc int;
+EXEC @rc = dbo.GH_SP_TARIFAS_EJECUTAR_DIARIO @IdEjecucion = @id OUTPUT;
+IF @rc = 1 THROW 52000, N'GH Tarifas: la actualizacion diaria termino en ERROR. Ver UPDATE_TARIFA_EJECUCION y GH_V_EJECUCION_ERROR.', 1;
+```
+  Equivale a `EXEC dbo.GH_SP_TARIFAS_EJECUTAR_DIARIO;` más el aviso de fallo. El job **no cambia `MODO`**: solo escribe en el ICG si `MODO = REAL`.
+- **Revisar una corrida:** `VALIDADOR_DE_CORRIDA.sql` (abajo). Ver errores: `SELECT * FROM dbo.GH_V_EJECUCION_ERROR ORDER BY IDEJECUCION DESC;`.
+- **Pendiente:** observar varias noches en la réplica y en la sede; aviso por correo opcional (Database Mail + operador); confirmar que cada sede tenga SQL Server Agent (C1).
+
+## `VALIDADOR_DE_CORRIDA.sql` — Validador de corrida
+- **Qué hace:** se ejecuta **a mano después de una corrida** (la del job o una manual) y muestra una tabla de verificaciones con `OK`, `FALLA`, `AVISO`, `INFO` o `N/A`, y un **veredicto** final. Solo lee; no modifica nada. Por defecto valida el día de hoy (se cambia `@Fecha`).
+- **Qué revisa:** (A) que haya corrida OK, el modo y la cotización (del día o de respaldo); (B) las 7 fases en OK (3 en modo PRUEBA); (C) tarifas calculadas = activas del mapeo, sin exclusiones, filas vs la corrida anterior; (D) temporada del día única, ligas, precios iguales a lo calculado; (E) calendario completo de cada tarifa de hoy a +6 meses y calendario por defecto; (F) reglas del proyecto: ningún precio en 0 donde la base tiene valor, ningún día pasado tocado, una sola temporada del día; (G) sin corridas en ERROR ni colgadas, y a lo sumo una corrida real automática exitosa.
+- **Cómo leerlo:** `0 FALLA` = corrida correcta. `AVISO` = mirar (por ejemplo, cotización de respaldo). `FALLA` = revisar antes de dar la corrida por buena; la última tabla trae el motivo del error si lo hubo. En modo PRUEBA las verificaciones de escritura salen `N/A`.
+- **Probado el 2026-12-22** sobre la corrida real 45: 1 AVISO (cotización de respaldo), 0 FALLA.
 
 ## `INSTALAR_en_sede.sql` y `EJECUTAR_manual.sql` — instalar y correr en una sede
 - **`INSTALAR_en_sede.sql`:** instala todo con un solo comando (`sqlcmd ... -b -i sql\INSTALAR_en_sede.sql`, **desde la raíz del proyecto**; solo se cambian `-S` y `-d`). Primero **verifica** que la base sea un ICG con tarifas (tablas del ICG, tarifas 55 a 71 con precios en la temporada 4854, cotizaciones recientes) y, si falta algo, **se detiene sin instalar nada**. Luego incluye 001 a 008 (no incluye 000, que es solo de la base de desarrollo) y termina con una verificación de los 12 objetos y un **cálculo de prueba** (no escribe en el ICG) que debe dar `16 de 16` tarifas válidas. Deja `MODO = PRUEBA`; si ya estaba en `REAL` no lo cambia. Antes de correrlo en una sede: **respaldo**.

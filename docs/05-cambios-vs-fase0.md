@@ -5,7 +5,7 @@ Los .docx de `fase0-doc/` (alcance, arquitectura técnica, propuesta económica,
 ## Enfoque
 | Fase 0 | Ahora |
 |---|---|
-| Portal web en PHP con usuarios, roles y aprobación | Sin portal. Procedimiento almacenado SQL + programador |
+| Portal web en PHP con usuarios, roles y aprobación | Sin portal. Procedimiento almacenado SQL + job de SQL Server Agent |
 | Catálogo de tarifas en USD en base propia | Tarifas base 55–71 ya existen en el ICG |
 | API de tasa del BCV | Tabla `COTIZACIONES` del ICG |
 | Base propia `gh_tarifas` | Objetos `GH_` en la base del ICG (a confirmar) |

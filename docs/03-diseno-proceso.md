@@ -20,8 +20,8 @@ El pax adicional (`TIPO='S'`) también es USD × cotización (12 × 947,4028).
 | 63 CONVENIO | 30 CONVENIO | | |
 
 ## Cuándo corre
-**Una vez al día a las 00:01** (Programador de tareas de Windows o SQL Server Agent según edición). La cotización del día debe estar cargada antes. Si no hay cotización del día se usa la última anterior y la ejecución queda como `OK_CON_RESPALDO` (a confirmar, ver lagunas).
-Si el servidor estaba apagado a esa hora, corre al arrancar, solo si no hay ejecución OK del día. Un reintento manual el mismo día reutiliza la temporada ya creada.
+**Una vez al día a las 00:01** mediante un **job de SQL Server Agent** que ejecuta únicamente `EXEC dbo.GH_SP_TARIFAS_EJECUTAR_DIARIO;` (procedimiento maestro: llama a `GH_SP_TARIFAS_ACTUALIZAR`, que llama a `GH_SP_TARIFAS_CALCULAR`). La cotización del día debe estar cargada antes. Si no hay cotización del día se usa la última anterior y la ejecución queda como `OK_CON_RESPALDO` (a confirmar, ver lagunas).
+Si el job corre tarde o se lanza a mano, el procedimiento no repite si ya hay ejecución OK del día. Un reintento manual el mismo día reutiliza la temporada ya creada.
 
 ## Fases (cada una deja una fila en el log)
 1. **Cotización**: obtener dólar del día (o respaldo). Debe ser > 0.
@@ -57,7 +57,7 @@ Tablas propias con prefijo `UPDATE_TARIFA_`:
 - `UPDATE_TARIFA_CONFIG`: parámetros (días de calendario = 6 meses, % de volumen, etc.).
 
 ## Correo
-Solo cuando termina en ERROR. Con Database Mail si la edición lo permite; si no, un script de PowerShell lanzado por el programador que lee el log. Destinatarios en `UPDATE_TARIFA_CONFIG`.
+Solo cuando termina en ERROR. Si el job falla, el paso termina en error (queda en el historial del Agent y puede notificar con Database Mail y un operador). El detalle está en `UPDATE_TARIFA_EJECUCION` y en la vista `GH_V_EJECUCION_ERROR`. Destinatarios en `UPDATE_TARIFA_CONFIG`.
 
 ## Despliegue por hotel
 Scripts `sql/NNN_*.sql` idénticos, ejecutados con `sqlcmd`. Lo propio de cada sede (mapeo, correo, hora) va en tablas de configuración. Antes de instalar, verificar la estructura de las tablas del ICG en cada sede (versiones de ICG pueden diferir). Primera instalación: en **modo de prueba** (calcula y registra, no escribe en el ICG) y luego en paralelo con la carga manual.
