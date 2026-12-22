@@ -18,6 +18,9 @@ Autor: Jesus Santana. Última actualización: 2026-12-21 (Fase 4).
 | 007 | `007_...` | SP principal con escritura transaccional | Se instala una vez; corre **cada día a las 00:01** | **Escribe** | Instalado y probado (Fase 3) |
 | 008 | `008_sp_ejecutar_diario.sql` | **SP** de entrada del programador + vista de errores | Se instala una vez; **lo llama la tarea de Windows** | No directamente (llama a 007) | Instalado y probado (Fase 4) |
 | PS | `scripts/ejecutar_diario.ps1`, `scripts/registrar_tarea.ps1` | Scripts de Windows (no SQL) | Se registran una vez por servidor | No | Probados (Fase 4) |
+| INST | `INSTALAR_en_sede.sql` | Instalador de todo en una sede | **Una vez por sede** (se puede repetir) | No | Probado en `GESTION_RECREO` |
+| EJEC | `EJECUTAR_manual.sql` | Corrida manual con resultado | Cuando se quiera correr el proceso a mano | **Escribe solo si `MODO = REAL`** | Probado en modo PRUEBA |
+| CMP | `pruebas/CONSULTAS_comparar_antes_despues.sql` | Consultas de revisión (antes vs después) | Después de una corrida real | Solo lee | Disponible |
 | P3 | `pruebas/P3_pruebas_escritura.sql` | Pruebas de escritura con rollback | Cuando se modifique 007 | Escribe y **deshace** | Disponible |
 | SIM | `pruebas/SIMULACION_proceso_completo.sql` | Simulación de solo lectura | Cuando se quiera revisar el proceso completo con el negocio o el consultor | Solo lee | Disponible |
 | P2 | `pruebas/P2_*.sql` | Consultas de verificación | Cuando se quiera comprobar | Solo leen | Disponibles |
@@ -119,6 +122,11 @@ Autor: Jesus Santana. Última actualización: 2026-12-21 (Fase 4).
 - **`registrar_tarea.ps1`:** crea la tarea `GH_Tarifas_Diario`: diaria a las 00:01 y al iniciar el equipo (recuperación), `StartWhenAvailable`, una sola instancia a la vez. Con **administrador** usa el modo S4U (corre sin sesión abierta). Con `-SinAdmin` (desarrollo) solo el disparo diario y con sesión abierta. `-Quitar` la elimina. En la réplica de desarrollo quedó registrada con `-SinAdmin` (sin permisos de administrador).
 - **Pruebas hechas (21/12/2026, modo PRUEBA):** corrida automática → `RECUPERACION` OK (era de día); segunda corrida → `YA_EJECUTADA` (código 3, salida 0); error provocado (volumen mínimo 200 por ciento) → salida 1 y aviso con fase y motivo; servidor inexistente → salida 9 y aviso; la tarea programada se lanzó a mano y terminó con resultado 0; próxima ejecución 22/12 00:01. Parámetros restaurados.
 - **Pendiente de la Fase 4:** tres noches seguidas sin intervención, probar la recuperación apagando la tarea, configurar SMTP y destinatarios, revisión de seguridad.
+
+## `INSTALAR_en_sede.sql` y `EJECUTAR_manual.sql` — instalar y correr en una sede
+- **`INSTALAR_en_sede.sql`:** instala todo con un solo comando (`sqlcmd ... -b -i sql\INSTALAR_en_sede.sql`, **desde la raíz del proyecto**; solo se cambian `-S` y `-d`). Primero **verifica** que la base sea un ICG con tarifas (tablas del ICG, tarifas 55 a 71 con precios en la temporada 4854, cotizaciones recientes) y, si falta algo, **se detiene sin instalar nada**. Luego incluye 001 a 008 (no incluye 000, que es solo de la base de desarrollo) y termina con una verificación de los 12 objetos y un **cálculo de prueba** (no escribe en el ICG) que debe dar `16 de 16` tarifas válidas. Deja `MODO = PRUEBA`; si ya estaba en `REAL` no lo cambia. Antes de correrlo en una sede: **respaldo**.
+- **`EJECUTAR_manual.sql`:** corre el proceso del día con disparo `MANUAL` y muestra modo, cotización, resultado, fases y tarifas excluidas; si el modo es `REAL`, también la temporada creada y el calendario por tarifa. No cambia el modo (el cambio se hace con el `UPDATE` indicado en su encabezado). Se puede repetir el mismo día sin duplicar.
+- **Probado el 2026-12-22 en `GESTION_RECREO`:** reinstalación sin errores, 12 objetos OK, 16 de 16 tarifas válidas; en una base sin tablas del ICG (`master`) se detiene con error y no crea nada.
 
 ## Pruebas de la Fase 2 (`sql/pruebas/`)
 - **`P2_comparar_calculo_vs_icg.sql`:** compara lo calculado contra lo que hoy tiene cargado el ICG. **Resultado: 995 filas iguales de 1.010.** Las 15 distintas son de tres tarifas y todas son diferencias de **dólares** en la base, no de la fórmula (ver `docs/04-lagunas-pendientes.md`, B10).
