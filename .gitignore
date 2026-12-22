@@ -1,0 +1,8 @@
+# Respaldos, exportaciones y secretos: nunca al repositorio
+*.bak
+*.xlsx
+*.xls
+smtp.json
+smtp.cred
+*.cred
+.env
