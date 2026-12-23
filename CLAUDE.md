@@ -12,6 +12,7 @@ Fase 0 en curso (cierre de diseño). **Fase 1 y Fase 2 completadas** (2026-12-21
 | `docs/03-diseno-proceso.md` | Fórmula, fases, transacción, log, errores, despliegue |
 | `docs/04-lagunas-pendientes.md` | Preguntas abiertas y quién las responde (**leer antes de implementar**) |
 | `docs/05-cambios-vs-fase0.md` | Qué cambió respecto a `fase0-doc/` y por qué |
+| `docs/08-manual-del-usuario.docx` | Manual del usuario en Word: instalación, corrida manual, validador, job y código en el repositorio |
 | `docs/07-fases.md` | Plan por fases con salida verificable y dependencias |
 | `docs/06-reglas-del-proyecto.md` | Reglas propias: seguridad, secretos, datos, despliegue, nombres |
 
