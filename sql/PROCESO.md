@@ -118,6 +118,7 @@ Autor: Jesus Santana. Última actualización: 2026-12-21 (Fase 4).
 - **Qué NO hace:** no envía correo ni crea el job: el job lo crea el usuario **a mano** en cada servidor.
 
 ## El job de SQL Server Agent (se crea a mano en cada servidor, Fase 4)
+- **Regla del negocio (2026-12-22, consultores ICG):** las temporadas **no se crean manualmente nunca más**: solo las crea este proceso. Solo cambian las tarifas destino que tienen su correlativo en `UPDATE_TARIFA_MAPEO`; las demás no se tocan. **QAS (`10.0.0.44\GHINN_LAB`) corre en `MODO = REAL` con el job automático desde el 2026-12-23.**
 - **Decisión (2026-12-22):** la programación es un **job de SQL Server Agent**; **no se usan tareas de Windows ni scripts de PowerShell** (se eliminaron `scripts/ejecutar_diario.ps1` y `scripts/registrar_tarea.ps1`). El job lo crea el usuario manualmente; no hay script que lo cree.
 - **Datos del job:** nombre sugerido `GH_Tarifas_Diario`; programación diaria a las **00:01**; un paso de tipo T-SQL, en la base del ICG, con este texto (el `THROW` hace que el job quede en rojo si el proceso termina en ERROR):
 ```sql
